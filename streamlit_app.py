@@ -1,5 +1,6 @@
 import os
 import html
+import math
 
 import streamlit as st
 
@@ -51,6 +52,17 @@ h1{font-weight:800 !important;letter-spacing:-.02em}
 """, unsafe_allow_html=True)
 
 
+def log_odds(p):
+    p = min(max(float(p), 1e-9), 1 - 1e-9)
+    return math.log(p / (1 - p))
+
+
+def sentence_effect(r, s):
+    if "effect" in s:
+        return s["effect"]
+    return log_odds(r["p_stack"]) - log_odds(r["p_stack"] - s["delta"])
+
+
 def color_for(score):
     if score > 70:
         return "var(--ai)"
@@ -92,15 +104,16 @@ def show_result(r):
     st.markdown(f'<div class="panel"><h3>Why</h3><ul>{items}</ul></div>', unsafe_allow_html=True)
 
     if r["sentences"]:
-        big = max([0.05] + [abs(s["effect"]) for s in r["sentences"]])
+        big = max([0.05] + [abs(sentence_effect(r, s)) for s in r["sentences"]])
         spans = []
         for s in r["sentences"]:
-            a = min(1, abs(s["effect"]) / big) * 45
-            if s["effect"] > 0:
+            effect = sentence_effect(r, s)
+            a = min(1, abs(effect) / big) * 45
+            if effect > 0:
                 col = "var(--ai)"
             else:
                 col = "var(--hu)"
-            spans.append(f'<span title="log-odds {s["effect"]:+.2f}" style="background:color-mix(in srgb,{col} {a:.0f}%,transparent)">'
+            spans.append(f'<span title="log-odds {effect:+.2f}" style="background:color-mix(in srgb,{col} {a:.0f}%,transparent)">'
                          f'{html.escape(s["text"])}</span>')
         body = " ".join(spans)
     elif r["with_sentences"]:
