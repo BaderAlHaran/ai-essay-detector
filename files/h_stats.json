@@ -1,0 +1,44 @@
+[
+ {
+  "name": "word count",
+  "human_median": 382.0,
+  "human_iqr": 245.0,
+  "ai_median": 328.0,
+  "ai_iqr": 112.0
+ },
+ {
+  "name": "character count",
+  "human_median": 2131.0,
+  "human_iqr": 1426.5,
+  "ai_median": 1973.0,
+  "ai_iqr": 697.25
+ },
+ {
+  "name": "average word length",
+  "human_median": 4.418367385864258,
+  "human_iqr": 0.4259800910949707,
+  "ai_median": 4.918513774871826,
+  "ai_iqr": 0.6425166130065918
+ },
+ {
+  "name": "lexical diversity",
+  "human_median": 0.43921568989753723,
+  "human_iqr": 0.11534562706947327,
+  "ai_median": 0.46052631735801697,
+  "ai_iqr": 0.13126903772354126
+ },
+ {
+  "name": "readability (Flesch)",
+  "human_median": 65.53398132324219,
+  "human_iqr": 15.665695190429688,
+  "ai_median": 48.546287536621094,
+  "ai_iqr": 21.563060760498047
+ },
+ {
+  "name": "word entropy",
+  "human_median": 6.733443737030029,
+  "human_iqr": 0.5396652221679688,
+  "ai_median": 6.6160078048706055,
+  "ai_iqr": 0.4170680046081543
+ }
+]

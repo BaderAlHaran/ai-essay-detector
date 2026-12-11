@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI essay detector reproduction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research results report, finding first, newspaper graphics desk
+   IDEA a printed results page from a newspaper's data desk
+   PICTURE dumbbell chart: paper vs my reproduction on four test settings
+   COLOUR pale pink ground, near-black ink, teal = mine, claret = paper
+   TYPE Libre Franklin 800 for heads, Libre Franklin for text
+   LAYOUT finding + key figures over a wide chart; sections stack below; one column on phones */
+:root{color-scheme:light;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#f6ece8);--mute:light-dark(#5e5450,#b9aca7);--rule:light-dark(#e8c4ba,#3a2c27);--panel:light-dark(#fff1ec,#261c18);--mine:light-dark(#0d7680,#3fb8c2);--paper:light-dark(#990f3d,#ff6f97);--track:light-dark(#f2cfc5,#3a2c27)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,50px);max-width:20ch}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:10px}
+h3{font-size:18px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:18px;margin-top:14px;max-width:62ch}
+.small{font-size:13px;color:var(--mute)}
+nav.scroll{display:flex;gap:6px 18px;flex-wrap:nowrap;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:14px;font-weight:600}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:6px 0}
+nav.scroll a:hover{color:var(--mine)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:14px 28px;margin:26px 0 8px}
+.fig-n{font-size:clamp(30px,3.6vw,44px);font-weight:800;letter-spacing:-.02em;color:var(--mine);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fig-l{font-size:14px;color:var(--mute)}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:18px 0 10px}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.db{display:grid;grid-template-columns:minmax(7.5em,11em) minmax(0,1fr);gap:0 14px;align-items:center}
+.db .row{display:contents}
+.db .lab{font-weight:600;font-size:15px;padding:12px 0;border-top:1px solid var(--rule)}
+.db .lab small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.db .tr{position:relative;height:52px;border-top:1px solid var(--rule)}
+.db .ln{position:absolute;top:25px;height:3px;background:var(--track)}
+.db .pt{position:absolute;top:20px;width:13px;height:13px;border-radius:50%;transform:translateX(-50%)}
+.db .v{position:absolute;top:0;font-size:13px;font-weight:600;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+.axis{position:relative;height:22px;margin-left:calc(min(11em,30%) + 14px);font-size:13px;color:var(--mute)}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px 48px;align-items:start}
+.bars .b{display:grid;grid-template-columns:minmax(8em,13em) minmax(0,1fr) 4.2em;gap:4px 12px;align-items:center;padding:7px 0;border-top:1px solid var(--rule);font-size:14px}
+.bars .t{display:grid;gap:3px}
+.bars .bar{height:9px;border-radius:2px}
+.bars .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.bars .me .bar{background:var(--mine)}
+.bars .pp .bar{background:var(--paper);opacity:.75}
+.hl{font-weight:800}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tr.same td{color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:18px 20px}
+.line{display:flex;flex-wrap:wrap;gap:0;margin:18px 0 6px;position:relative}
+.stn{flex:1 1 140px;position:relative;padding:30px 12px 6px 0}
+.stn::before{content:"";position:absolute;left:0;right:0;top:9px;height:5px;background:var(--mine)}
+.stn::after{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;border-radius:50%;background:var(--bg);border:4px solid var(--mine)}
+.stn b{display:block;font-size:15px}
+.stn span{font-size:13px;color:var(--mute)}
+.stn.off::before{background:repeating-linear-gradient(90deg,var(--paper) 0 8px,transparent 8px 14px)}
+.stn.off::after{border-color:var(--paper)}
+.score{display:flex;align-items:baseline;gap:6px;color:var(--paper)}
+.score b{font-size:64px;font-weight:800;letter-spacing:-.03em;line-height:1}
+ul{margin:0 0 12px;padding-left:20px}
+li{margin-bottom:6px;max-width:68ch}
+.sent{line-height:2;font-size:15px}
+.sent span{border-radius:3px;padding:1px 3px}
+footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.db{grid-template-columns:minmax(0,1fr)}.db .lab{padding-bottom:0}.db .tr{border-top:0}.axis{margin-left:0}.bars .b{grid-template-columns:minmax(0,1fr) 3.8em}.bars .b>div:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<nav class="scroll" aria-label="Sections">
+<a href="#results">Results</a><a href="#cross">Cross-dataset</a><a href="#baselines">Baselines</a><a href="#ablation">Ablation</a><a href="#method">Method</a><a href="#extensions">Score and explanation</a><a href="#limits">Changes and limits</a>
+</nav>
+
+<header class="band" id="results">
+<div class="wrap">
+<h1>The reproduced detector beats the paper's numbers, but plain TF-IDF ties it</h1>
+<p class="lede">A reproduction of Ansary (2026), "A Multirepresentation Stacked Ensemble for AI-Generated Text Detection", on the same two essay datasets, without the LLaMA features. Every score is higher than published. The paper's claim that the ensemble beats all baselines only partly holds.</p>
+<div class="figs">
+<div><div class="fig-n">99.76%</div><div class="fig-l">accuracy on dataset 1 (paper 98.74%)</div></div>
+<div><div class="fig-n">99.89%</div><div class="fig-l">accuracy on dataset 2 (paper 97.92%)</div></div>
+<div><div class="fig-n">0.9998</div><div class="fig-l">AUC on dataset 1 (paper 0.997)</div></div>
+<div><div class="fig-n">16 / 6,731</div><div class="fig-l">dataset 1 test essays misclassified</div></div>
+</div>
+<div class="key"><span><i class="dot" style="background:var(--paper)"></i>Published paper</span><span><i class="dot" style="background:var(--mine)"></i>My reproduction</span></div>
+<div class="db" id="db"></div>
+<div class="axis" id="axis"></div>
+<p class="small">Accuracy on each held-out test set, axis from 90% to 100%. Cross-dataset rows train on one dataset and test on the whole other one.</p>
+</div>
+</header>
+
+<section class="band" id="cross" style="background:var(--panel)">
+<div class="wrap grid2">
+<div>
+<h2>Cross-dataset results stay high, even without shared essays</h2>
+<p>The paper loses 5 to 7 accuracy points when the model moves to the other dataset. The reproduction loses about 1 to 2. Part of the reason is that the datasets overlap: 5,814 of the 29,145 dataset-2 essays also appear in dataset 1's training set. The paper does not check this.</p>
+<p>Removing every shared essay barely moves the results, so the overlap is not what makes them high.</p>
+</div>
+<div class="scroll">
+<table>
+<thead><tr><th>Train to test</th><th>Acc</th><th>F1</th><th>AUC</th><th>Paper acc</th></tr></thead>
+<tbody>
+<tr><td>D1 to D2</td><td>98.07</td><td>97.60</td><td>99.85</td><td>91.84</td></tr>
+<tr><td>D1 to D2, shared removed</td><td>97.59</td><td></td><td>99.77</td><td></td></tr>
+<tr><td>D2 to D1</td><td>98.57</td><td>98.17</td><td>99.68</td><td>92.37</td></tr>
+<tr><td>D2 to D1, shared removed</td><td>98.39</td><td></td><td>99.62</td><td></td></tr>
+</tbody>
+</table>
+<p class="small" style="margin-top:8px">Shared essays: 5,814 of 29,145 (D1 to D2) and 5,035 of 44,868 (D2 to D1).</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="baselines">
+<div class="wrap">
+<h2>TF-IDF with logistic regression matches the ensemble</h2>
+<p>Six baselines on dataset 1, with a paired bootstrap of 1,000 test resamples. The ensemble is significantly better than four of them (p = 0.001). TF-IDF ties it (p = 0.47 for AUC), and fine-tuned RoBERTa is not significantly worse on F1 (p = 0.053). In the paper TF-IDF reaches only 91.42%.</p>
+<div class="key"><span><i class="dot" style="background:var(--mine)"></i>My accuracy</span><span><i class="dot" style="background:var(--paper)"></i>Paper's accuracy</span></div>
+<div class="bars" id="bars"></div>
+<p class="small">Bars start at 80%. p-values compare the ensemble with each baseline on AUC and F1.</p>
+</div>
+</section>
+
+<section class="band" id="ablation" style="background:var(--panel)">
+<div class="wrap grid2">
+<div>
+<h2>Feature selection keeps almost only the transformer features</h2>
+<p>Of the 500 features kept by mutual information, 498 come from BERT, RoBERTa and DistilBERT, 2 are handcrafted statistics and none come from the contrastive embedding. Its best feature scores 0.079, below the 0.108 needed for the top 500.</p>
+<p>So removing the contrastive embedding changes nothing, and removing the handcrafted features changes nothing either. Only removing the transformers lowers the score, and only a little. The paper reports that every group helps; this run does not reproduce that.</p>
+<p class="small">The ablation used FAST mode (7 learners, no SVM) after a full 13-hour run was lost to a Windows restart. Compare rows with each other, not with the main model.</p>
+</div>
+<div class="scroll">
+<table>
+<thead><tr><th>Variant</th><th>Groups</th><th>Acc</th><th>AUC</th><th>Paper AUC</th></tr></thead>
+<tbody>
+<tr><td>Full model (= without LLaMA)</td><td>T+C+H</td><td>99.51</td><td>0.9996</td><td>0.997</td></tr>
+<tr><td>Without handcrafted</td><td>T+C</td><td>99.54</td><td>0.9998</td><td>0.994</td></tr>
+<tr class="same"><td>Without contrastive</td><td>T+H</td><td>99.51</td><td>0.9996</td><td>0.991</td></tr>
+<tr><td>Without transformers</td><td>C+H</td><td class="hl">99.02</td><td class="hl">0.9991</td><td>0.983</td></tr>
+<tr><td>Transformers only</td><td>T</td><td>99.54</td><td>0.9997</td><td>0.988</td></tr>
+</tbody>
+</table>
+<p class="small" style="margin-top:8px">T = transformer embeddings, C = contrastive embedding, H = handcrafted statistics. "Without LLaMA" equals the full model here and is shown once.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="method">
+<div class="wrap">
+<h2>How the detector works</h2>
+<p>Each essay becomes four kinds of features. They are joined, normalised on the training set, reduced to the 500 most informative, and passed to eight different classifiers whose probabilities a logistic regression combines.</p>
+<div class="line">
+<div class="stn"><b>Split</b><span>Shuffled, stratified 70 / 15 / 15</span></div>
+<div class="stn"><b>Transformers</b><span>Frozen BERT, RoBERTa, DistilBERT, mean pooled (2,304)</span></div>
+<div class="stn"><b>Contrastive</b><span>MiniLM sentence embedding (384)</span></div>
+<div class="stn"><b>Handcrafted</b><span>Length, word length, diversity, Flesch, entropy (6)</span></div>
+<div class="stn off"><b>LLaMA judge</b><span>Not run: needs more than 12 GB of GPU memory</span></div>
+<div class="stn"><b>Select</b><span>Z-score, top 500 by mutual information</span></div>
+<div class="stn"><b>Stack</b><span>8 learners, 5-fold out-of-fold, logistic regression</span></div>
+<div class="stn"><b>Retrieve</b><span>3 nearest training essays (FAISS); weight chosen 0</span></div>
+</div>
+<div class="grid2" style="margin-top:22px">
+<div>
+<h3>Datasets</h3>
+<p>Dataset 1, DAIGT V2: 44,868 essays, 39% AI, from 16 sources. Split 31,407 / 6,730 / 6,731.</p>
+<p>Dataset 2, LLM Detect AI Generated Text: 29,145 essays, 40% AI. Split 20,401 / 4,372 / 4,372.</p>
+</div>
+<div>
+<h3>No leakage</h3>
+<p>Medians, scaler and feature selection use training rows only; stacking uses out-of-fold predictions; the FAISS index holds only training essays; the retrieval weight and the score calibrator are fitted on validation. The test set is used once, for the final numbers.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="extensions" style="background:var(--panel)">
+<div class="wrap">
+<h2>Beyond the paper: a score, the likely model and the reasons</h2>
+<div class="grid2">
+<div>
+<h3>Calibrated 0 to 100 score</h3>
+<p>Isotonic regression on the validation set turns the probability into a score where 80 means about 80% of such essays are AI.</p>
+<div class="scroll"><table>
+<thead><tr><th>Band</th><th>Test essays</th><th>Really AI</th></tr></thead>
+<tbody><tr><td>Likely AI (over 70)</td><td>2,620</td><td>99.8%</td></tr><tr><td>Uncertain (30 to 70)</td><td>5</td><td>60%</td></tr><tr><td>Likely human (under 30)</td><td>4,106</td><td>0.2%</td></tr></tbody>
+</table></div>
+<h3 style="margin-top:22px">Which model wrote it</h3>
+<p>A LightGBM classifier on the same 500 features names the model family of AI essays correctly 94% of the time (2,625 test essays).</p>
+<div class="bars" id="fam"></div>
+<p class="small">F1 score per model family.</p>
+</div>
+<div class="panel">
+<h3>Example explanation</h3>
+<div class="score"><b>100</b><span>/100, likely AI-generated</span></div>
+<p class="small" style="margin:4px 0 12px">Likely model: GPT 87%, Cohere 5%, Llama 4%</p>
+<p class="sent"><span style="background:color-mix(in srgb,var(--paper) 22%,transparent)">Furthermore, it is important to note that technology has transformed the way students learn.</span> <span style="background:color-mix(in srgb,var(--paper) 22%,transparent)">In conclusion, schools should carefully consider these advantages.</span> <span>honestly i didnt like online school because my wifi kept dying lol.</span></p>
+<ul>
+<li>Transformer embeddings pushed it toward AI (+0.96).</li>
+<li>Average word length 5.56, closer to AI essays (human median 4.42, AI median 4.92).</li>
+<li>Readability (Flesch) 48.53, closer to AI essays (human median 65.53, AI median 48.55).</li>
+<li>6 of 8 base classifiers vote AI.</li>
+<li>All 3 most similar training essays are human-written, but they do not change the score because the retrieval weight is 0.</li>
+</ul>
+<p class="small">The model is so certain that removing one sentence barely changes it, so the sentence highlighting is weak on this example.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="limits">
+<div class="wrap grid2">
+<div>
+<h2>What differs from the paper</h2>
+<ul>
+<li>No LLaMA-2 judge features: the model does not fit in a 12 GB GPU in float16. The reproduced model is the paper's "without LLaMA" variant.</li>
+<li>The retrieval rule is my own: the neighbours' vote is mixed in with a weight chosen on validation. The paper gives no formula. The weight came out 0 on both datasets.</li>
+<li>Data shuffled before splitting; the CSV is sorted by source.</li>
+<li>Ablation run with 7 learners (no SVM) to fit the time available.</li>
+</ul>
+</div>
+<div>
+<h2>Limits</h2>
+<ul>
+<li>Trained only on student essays; other kinds of writing may fail.</li>
+<li>Very high scores everywhere, including for TF-IDF, suggest these essay datasets are easy to separate. The numbers say more about the datasets than about AI text in general.</li>
+<li>Model attribution only knows the families in the training data.</li>
+<li>Polished human writing can look AI-generated. Treat the score as evidence for review, not proof.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<footer class="band"><div class="wrap">
+<p>Reproduction of: Ansary (2026), "A Multirepresentation Stacked Ensemble for AI-Generated Text Detection", International Journal of Intelligent Systems. Datasets: DAIGT V2 Train Dataset and LLM Detect AI Generated Text Dataset (Kaggle). Master's machine learning class project.</p>
+</div></footer>
+
+<script>
+{
+const rows=[
+ {l:"Dataset 1",s:"in-domain test",p:98.74,m:99.76},
+ {l:"Dataset 2",s:"in-domain test",p:97.92,m:99.89},
+ {l:"D1 to D2",s:"cross-dataset",p:91.84,m:98.07},
+ {l:"D2 to D1",s:"cross-dataset",p:92.37,m:98.57}
+];
+const lo=90,hi=100;
+const x=v=>((v-lo)/(hi-lo)*100).toFixed(2)+"%";
+document.getElementById("db").innerHTML=rows.map(r=>{
+ const a=Math.min(r.p,r.m),b=Math.max(r.p,r.m);
+ return `<div class="row"><div class="lab">${r.l}<small>${r.s}</small></div><div class="tr" role="img" aria-label="${r.l}: paper ${r.p}%, mine ${r.m}%"><div class="ln" style="left:${x(a)};width:calc(${x(b)} - ${x(a)})"></div><div class="pt" style="left:${x(r.p)};background:var(--paper)"></div><div class="pt" style="left:${x(r.m)};background:var(--mine)"></div><div class="v" style="left:${x(r.p)};color:var(--paper)">${r.p.toFixed(1)}</div><div class="v" style="left:min(${x(r.m)},calc(100% - 1.4em));color:var(--mine)">${r.m.toFixed(1)}</div></div></div>`;
+}).join("");
+document.getElementById("axis").innerHTML=[90,92,94,96,98,100].map(t=>`<span style="left:${x(t)}">${t}%</span>`).join("");
+
+const base=[
+ {l:"TF-IDF + LR",m:99.78,p:91.42,pv:"p 0.47 / 0.53"},
+ {l:"Fine-tuned RoBERTa",m:99.63,p:97.31,pv:"p 0.002 / 0.053"},
+ {l:"Fine-tuned BERT",m:99.47,p:96.74,pv:"p 0.001 / 0.001"},
+ {l:"Sentence transformer + LR",m:96.06,p:95.88,pv:"p 0.001 / 0.001"},
+ {l:"XGBoost, handcrafted",m:85.75,p:94.63,pv:"p 0.001 / 0.001"},
+ {l:"Stylometric SVM",m:85.49,p:93.15,pv:"p 0.001 / 0.001"},
+ {l:"Ensemble (mine)",m:99.76,p:98.74,pv:"reference",me:1}
+];
+const w=v=>Math.max(0,(v-80)/20*100).toFixed(1)+"%";
+document.getElementById("bars").innerHTML=base.map(r=>`<div class="b"><div><span class="${r.me?"hl":""}">${r.l}</span><br><span class="small">${r.pv}</span></div><div class="t"><div class="me"><div class="bar" style="width:${w(r.m)}"></div></div><div class="pp"><div class="bar" style="width:${w(r.p)}"></div></div></div><div class="num"><span style="color:var(--mine)">${r.m.toFixed(2)}</span><br><span style="color:var(--paper)">${r.p.toFixed(2)}</span></div></div>`).join("");
+
+const fam=[["Claude",1.00],["PaLM / Gemini",0.97],["Other",0.97],["GPT",0.94],["Mistral",0.94],["Llama",0.92],["Falcon",0.83],["Cohere",0.72]];
+document.getElementById("fam").innerHTML=fam.map(([n,f])=>`<div class="b"><div>${n}</div><div class="t"><div class="me"><div class="bar" style="width:${(f*100).toFixed(0)}%"></div></div></div><div class="num">${f.toFixed(2)}</div></div>`).join("");
+}
+</script>
+</body>
+</html>
