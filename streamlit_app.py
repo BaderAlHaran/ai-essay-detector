@@ -2,7 +2,6 @@ import os
 import html
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 
 st.set_page_config(page_title="AI essay detector", page_icon="📝", layout="wide")
@@ -164,9 +163,7 @@ def press_check():
 
 
 st.title("Is this essay AI-generated?")
-tab_check, tab_results = st.tabs(["Check an essay", "Full results"])
-
-with tab_check:
+with st.container():
     left, right = st.columns([1, 1.1], gap="large")
     with left:
         st.text_area("Paste an essay (at least 20 words). Long essays are cut at 512 tokens, like in training.",
@@ -202,7 +199,3 @@ with tab_check:
         else:
             st.markdown('<div class="panel small" style="text-align:center;padding:40px">'
                         'The score, the likely model and the reasons appear here.</div>', unsafe_allow_html=True)
-
-with tab_results:
-    with open(os.path.join(HERE, "results.html"), encoding="utf-8") as fh:
-        components.html(fh.read(), height=5200, scrolling=True)
