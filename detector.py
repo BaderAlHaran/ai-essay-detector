@@ -151,6 +151,11 @@ def embed_T(batch):
 lock = threading.Lock()
 
 
+def log_odds(p):
+    p = min(max(float(p), 1e-9), 1 - 1e-9)
+    return math.log(p / (1 - p))
+
+
 def check(text, with_sentences):
     with lock:
         t0 = time.time()
@@ -207,7 +212,9 @@ def explain(text, with_sentences):
     sentence_delta = []
     if len(batch) > 1:
         for i in range(len(sentences)):
-            sentence_delta.append({"text": sentences[i], "delta": float(p_stack - p_stack_all[i + 1])})
+            effect = log_odds(p_stack) - log_odds(p_stack_all[i + 1])
+            sentence_delta.append({"text": sentences[i], "delta": float(p_stack - p_stack_all[i + 1]),
+                                   "effect": float(effect)})
 
     stylo = []
     for j in range(len(h_stats)):
@@ -243,9 +250,9 @@ def explain(text, with_sentences):
             reasons.append(f"{s['name'].capitalize()} = {s['value']:.2f}, closer to {s['lean']} essays "
                            f"(human median {s['human']:.2f}, AI median {s['ai']:.2f}).")
     reasons.append(f"{int(train_labels[nb_rows].sum())} of its {K_NB} most similar training essays are AI-generated.")
-    for s in sorted(sentence_delta, key=lambda t: -t["delta"])[:2]:
-        if s["delta"] > 0.01:
-            reasons.append(f'Most AI-like sentence (+{s["delta"]:.2f}): "{s["text"][:120]}"')
+    for s in sorted(sentence_delta, key=lambda t: -t["effect"])[:2]:
+        if s["effect"] > 0.05:
+            reasons.append(f'Most AI-like sentence (log-odds +{s["effect"]:.2f}): "{s["text"][:120]}"')
     n_ai_votes = 0
     for v in votes.values():
         if v >= 0.5:

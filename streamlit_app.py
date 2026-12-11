@@ -92,15 +92,15 @@ def show_result(r):
     st.markdown(f'<div class="panel"><h3>Why</h3><ul>{items}</ul></div>', unsafe_allow_html=True)
 
     if r["sentences"]:
-        big = max([0.05] + [abs(s["delta"]) for s in r["sentences"]])
+        big = max([0.05] + [abs(s["effect"]) for s in r["sentences"]])
         spans = []
         for s in r["sentences"]:
-            a = min(1, abs(s["delta"]) / big) * 40
-            if s["delta"] > 0:
+            a = min(1, abs(s["effect"]) / big) * 45
+            if s["effect"] > 0:
                 col = "var(--ai)"
             else:
                 col = "var(--hu)"
-            spans.append(f'<span title="{s["delta"]:+.3f}" style="background:color-mix(in srgb,{col} {a:.0f}%,transparent)">'
+            spans.append(f'<span title="log-odds {s["effect"]:+.2f}" style="background:color-mix(in srgb,{col} {a:.0f}%,transparent)">'
                          f'{html.escape(s["text"])}</span>')
         body = " ".join(spans)
     elif r["with_sentences"]:
@@ -108,7 +108,8 @@ def show_result(r):
     else:
         body = '<span class="small">Tick "Highlight sentences" to see which sentences push the score.</span>'
     st.markdown(f'<div class="panel"><h3>Sentences</h3><p class="small">Red pushes toward AI, teal toward human. '
-                f'Hover a sentence for its effect.</p><p class="sent">{body}</p></div>', unsafe_allow_html=True)
+                f'The strongest sentence in this essay gets the darkest colour. Effects are in log-odds, so they stay '
+                f'visible even when the score is near 100. Hover a sentence for its value.</p><p class="sent">{body}</p></div>', unsafe_allow_html=True)
 
     col1, col2 = st.columns(2)
     rows = ""
