@@ -72,10 +72,11 @@ def show_result(r):
         parts = []
         for m in r["model_guess"]:
             parts.append(f'{html.escape(m["family"])} {m["p"] * 100:.0f}%')
-        guess = '<p class="small" style="margin-top:6px">Likely model: ' + ", ".join(parts)
+        guess = '<p class="small" style="margin-top:6px">Closest model family in the training data: ' + ", ".join(parts)
         if r["model_guess"][0]["p"] < 0.5:
-            guess = guess + " (low confidence, maybe a model not in the training data)"
-        guess = guess + "</p>"
+            guess = guess + " (low confidence)"
+        guess = guess + ('<br>Only knows the families in DAIGT V2 (mostly older models), so essays from newer '
+                         'models such as recent GPT versions are matched to the nearest one.</p>')
     left = min(99.5, max(0.5, r["score"]))
     st.markdown(f"""
 <div class="panel">
