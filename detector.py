@@ -247,8 +247,12 @@ def explain(text, with_sentences):
             reasons.append(f"{GROUP_NAMES[g]} pushed it {direction} ({eff:+.2f}).")
     for s in stylo:
         if (s["lean"] == "AI" and score >= 50) or (s["lean"] == "human" and score < 50):
-            reasons.append(f"{s['name'].capitalize()} = {s['value']:.2f}, closer to {s['lean']} essays "
-                           f"(human median {s['human']:.2f}, AI median {s['ai']:.2f}).")
+            if s["name"].endswith("count"):
+                d = 0
+            else:
+                d = 2
+            reasons.append(f"{s['name'][0].upper() + s['name'][1:]} = {s['value']:,.{d}f}, closer to {s['lean']} essays "
+                           f"(human median {s['human']:,.{d}f}, AI median {s['ai']:,.{d}f}).")
     reasons.append(f"{int(train_labels[nb_rows].sum())} of its {K_NB} most similar training essays are AI-generated.")
     for s in sorted(sentence_delta, key=lambda t: -t["effect"])[:2]:
         if s["effect"] > 0.05:
