@@ -40,13 +40,6 @@ h1{font-weight:800 !important;letter-spacing:-.02em}
 .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
 .sent{line-height:2;font-size:15px;margin:0}
 .sent span{border-radius:3px;padding:1px 2px}
-.b{display:grid;grid-template-columns:minmax(8em,12em) minmax(0,1fr) 3.6em;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--rule);font-size:14px}
-.bar{height:9px;border-radius:2px}
-.num{text-align:right;font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
-.panel table{border-collapse:collapse;width:100%;font-size:14px}
-.panel th,.panel td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums}
-.panel th:first-child,.panel td:first-child{text-align:left}
-.panel th{font-size:13px;color:var(--mute);font-weight:600}
 .nb{border-top:1px solid var(--rule);padding:8px 0;font-size:14px}
 </style>
 """, unsafe_allow_html=True)
@@ -69,12 +62,6 @@ def color_for(score):
     if score >= 30:
         return "var(--mid)"
     return "var(--hu)"
-
-
-def bar_row(name, width, color, number):
-    return (f'<div class="b"><div>{html.escape(name)}</div>'
-            f'<div><div class="bar" style="width:{width:.1f}%;background:{color}"></div></div>'
-            f'<div class="num">{number}</div></div>')
 
 
 def show_result(r):
@@ -123,34 +110,6 @@ def show_result(r):
     st.markdown(f'<div class="panel"><h3>Sentences</h3><p class="small">Red pushes toward AI, teal toward human. '
                 f'The strongest sentence in this essay gets the darkest colour. Effects are in log-odds, so they stay '
                 f'visible even when the score is near 100. Hover a sentence for its value.</p><p class="sent">{body}</p></div>', unsafe_allow_html=True)
-
-    col1, col2 = st.columns(2)
-    rows = ""
-    for g in r["groups"]:
-        if g["effect"] > 0:
-            col = "var(--ai)"
-        else:
-            col = "var(--hu)"
-        rows = rows + bar_row(g["name"], min(100, abs(g["effect"]) * 100), col, f'{g["effect"]:+.3f}')
-    col1.markdown(f'<div class="panel"><h3>Feature groups</h3>{rows}<p class="small" style="margin-top:8px">'
-                  f'Change in probability when the group is reset to the training average.</p></div>', unsafe_allow_html=True)
-    rows = ""
-    for name, v in r["votes"].items():
-        if v >= 0.5:
-            col = "var(--ai)"
-        else:
-            col = "var(--hu)"
-        rows = rows + bar_row(name, v * 100, col, f"{v:.2f}")
-    col2.markdown(f'<div class="panel"><h3>Base classifier votes</h3>{rows}<p class="small" style="margin-top:8px">'
-                  f"Each model's probability of AI.</p></div>", unsafe_allow_html=True)
-
-    rows = ""
-    for s in r["stylo"]:
-        rows = rows + (f'<tr><td>{html.escape(s["name"])}</td><td>{s["value"]:.2f}</td><td>{s["human"]:.2f}</td>'
-                       f'<td>{s["ai"]:.2f}</td><td>{html.escape(s["lean"])}</td></tr>')
-    st.markdown(f'<div class="panel"><h3>Style statistics</h3><table><thead><tr><th>Feature</th><th>This essay</th>'
-                f'<th>Human median</th><th>AI median</th><th>Closer to</th></tr></thead><tbody>{rows}</tbody></table></div>',
-                unsafe_allow_html=True)
 
     nbs = ""
     for n in r["neighbours"]:
