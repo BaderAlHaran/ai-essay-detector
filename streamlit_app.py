@@ -1,6 +1,5 @@
 import os
 import html
-import math
 
 import streamlit as st
 
@@ -47,6 +46,7 @@ st.html("""
 .why li{margin:0 0 8px;overflow-wrap:anywhere}
 .sent{font-size:16px;line-height:1.9;margin:14px 0 0;overflow-wrap:anywhere}
 .sent span{border-radius:3px;padding:2px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.mixed{font-size:15px;line-height:1.5;font-weight:600;color:var(--mid);margin:12px 0 0}
 .empty{text-align:center;padding:72px 24px}
 @media (max-width:800px){
 .head h1{font-size:30px}
@@ -55,17 +55,6 @@ st.html("""
 }
 </style>
 """)
-
-
-def log_odds(p):
-    p = min(max(float(p), 1e-9), 1 - 1e-9)
-    return math.log(p / (1 - p))
-
-
-def sentence_effect(r, s):
-    if "effect" in s:
-        return s["effect"]
-    return log_odds(r["p_stack"]) - log_odds(r["p_stack"] - s["delta"])
 
 
 def color_for(score):
@@ -108,40 +97,40 @@ def show_details(r):
     for x in r["reasons"]:
         items = items + f"<li>{html.escape(x)}</li>"
 
-    if r["sentences"]:
-        big = max([0.05] + [abs(sentence_effect(r, s)) for s in r["sentences"]])
-        top = 12 + 33 * min(1, big)
+    if r["sentences"] and "margin" in r["sentences"][0]:
         spans = []
+        n_ai = 0
         for s in r["sentences"]:
-            effect = sentence_effect(r, s)
-            a = min(1, abs(effect) / big) * top
-            if effect > 0:
+            if s["margin"] >= 0:
+                n_ai = n_ai + 1
                 col = "var(--ai)"
+                strength = min(1, s["margin"] / 2.5)
             else:
                 col = "var(--hu)"
-            spans.append(f'<span title="log-odds {effect:+.2f}" style="background:color-mix(in srgb,{col} {a:.0f}%,transparent)">'
-                         f'{html.escape(s["text"])}</span>')
+                strength = min(1, -s["margin"] / 4)
+            a = 6 + 34 * strength
+            spans.append(f'<span style="background:color-mix(in srgb,{col} {a:.0f}%,transparent)">{html.escape(s["text"])}</span>')
         note = ""
-        if big < 0.5:
-            note = " No single sentence changes this score much, so it comes from the essay as a whole."
-        body = ('<p class="small">Colours show how the score changes without that sentence, not whether the sentence '
-                'itself is AI. Red means it pushes the score toward AI, teal toward human, and darker means a stronger '
-                f'effect.{note}</p><p class="sent">' + " ".join(spans) + "</p>")
+        if 0.25 <= n_ai / len(r["sentences"]) <= 0.75:
+            note = ('<p class="mixed">This essay looks mixed: some parts read like AI and others like human writing. '
+                    'The overall score can miss this, so check the red parts.</p>')
+        body = ('<p class="small">Red reads like AI, teal reads like human, and pale is close to the line. Each sentence '
+                'is judged together with its neighbours, so this is approximate.</p>' + note + '<p class="sent">' + " ".join(spans) + "</p>")
     elif r["with_sentences"]:
-        body = '<p class="small">Only one sentence, so there is nothing to compare.</p>'
+        body = '<p class="small">This text is too short to highlight. It needs at least 6 sentences.</p>'
     else:
         body = ""
 
     if body:
         st.html(f"""
 <div class="two">
-<div class="panel"><h2>Sentence effects</h2>{body}</div>
+<div class="panel"><h2>Sentence by sentence</h2>{body}</div>
 <div class="panel"><h2>Why this score</h2><ul class="why">{items}</ul></div>
 </div>""")
     else:
         st.html(f"""
 <div class="panel"><h2>Why this score</h2><ul class="why">{items}</ul>
-<p class="small" style="margin-top:14px">To see which sentences push the score, turn on "Highlight sentences" and check the essay again.</p></div>""")
+<p class="small" style="margin-top:14px">To see which sentences read like AI, turn on "Highlight sentences" and check the essay again.</p></div>""")
     st.html(f'<p class="small">Checked in {r["seconds"]} s. Detectors make mistakes, especially on polished human '
             f'writing and edited AI text. Use this as evidence for review, not proof.</p>')
 
@@ -172,7 +161,7 @@ with left:
     st.text_area("Essay text (at least 20 words)", key="text", height=330)
     b1, b2 = st.columns(2, vertical_alignment="center")
     b1.button("Check essay", type="primary", on_click=press_check, use_container_width=True)
-    b2.checkbox("Highlight sentences", key="highlight", help="Slower, because each sentence is tested separately")
+    b2.checkbox("Highlight sentences", key="highlight", help="Slower, because each part of the essay is scored separately")
     st.caption("Or try an example essay")
     ex_cols = st.columns(len(det.examples))
     for i in range(len(det.examples)):

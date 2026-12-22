@@ -22,6 +22,9 @@ MODEL_REPO = os.environ.get("MODEL_REPO", "BaderKBob/ai-essay-detector-files")
 FILES = os.environ.get("FILES_DIR", os.path.join(HERE, "files"))
 MAX_LEN = 512
 K_NB = 3
+N_SIDE = 2
+MIN_SENTENCES = 6
+SENT_CUT = 0.9884
 LAZY = os.environ.get("LAZY", "1") == "1"
 torch.set_num_threads(int(os.environ.get("THREADS", 2)))
 
@@ -168,9 +171,9 @@ def explain(text, with_sentences):
     sentences = [s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s]
     sentences = sentences[:40]
     batch = [text]
-    if with_sentences and len(sentences) > 1:
+    if with_sentences and len(sentences) >= MIN_SENTENCES:
         for i in range(len(sentences)):
-            batch.append(" ".join(sentences[:i] + sentences[i + 1:]))
+            batch.append(" ".join(sentences[max(0, i - N_SIDE):i + N_SIDE + 1]))
 
     feats = {}
     if "T" in groups_used:
@@ -209,12 +212,11 @@ def explain(text, with_sentences):
     for i in range(len(learner_names)):
         votes[learner_names[i]] = float(stack.estimators_[i].predict_proba(Zs_new[:1])[0, 1])
 
-    sentence_delta = []
+    sentence_scores = []
     if len(batch) > 1:
         for i in range(len(sentences)):
-            effect = log_odds(p_stack) - log_odds(p_stack_all[i + 1])
-            sentence_delta.append({"text": sentences[i], "delta": float(p_stack - p_stack_all[i + 1]),
-                                   "effect": float(effect)})
+            p = float(p_stack_all[i + 1])
+            sentence_scores.append({"text": sentences[i], "p": p, "margin": log_odds(p) - log_odds(SENT_CUT)})
 
     stylo = []
     for j in range(len(h_stats)):
@@ -253,9 +255,12 @@ def explain(text, with_sentences):
                 d = 2
             reasons.append(f"{s['name'][0].upper() + s['name'][1:]} = {s['value']:,.{d}f}, closer to {s['lean']} essays "
                            f"(human median {s['human']:,.{d}f}, AI median {s['ai']:,.{d}f}).")
-    for s in sorted(sentence_delta, key=lambda t: -t["effect"])[:2]:
-        if s["effect"] > 0.05:
-            reasons.append(f'Most AI-like sentence (log-odds +{s["effect"]:.2f}): "{s["text"][:120]}"')
+    if sentence_scores:
+        n_ai_sentences = 0
+        for s in sentence_scores:
+            if s["margin"] >= 0:
+                n_ai_sentences = n_ai_sentences + 1
+        reasons.append(f"{n_ai_sentences} of {len(sentence_scores)} sentences read like AI when judged with their neighbours.")
     n_ai_votes = 0
     for v in votes.values():
         if v >= 0.5:
@@ -276,5 +281,5 @@ def explain(text, with_sentences):
         groups.append({"name": GROUP_NAMES[g], "effect": e})
 
     return {"score": score, "verdict": verdict, "p_stack": p_stack, "model_guess": model_guess,
-            "reasons": reasons, "sentences": sentence_delta, "groups": groups, "votes": votes,
-            "stylo": stylo, "neighbours": neighbours, "with_sentences": len(batch) > 1}
+            "reasons": reasons, "sentences": sentence_scores, "groups": groups, "votes": votes,
+            "stylo": stylo, "neighbours": neighbours, "with_sentences": with_sentences}
