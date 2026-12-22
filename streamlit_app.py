@@ -26,7 +26,7 @@ def load_detector():
 st.html("""
 <style>
 :root{--ink:#17202c;--mute:#566171;--rule:#d5dae1;--panel:#fff;--accent:#1f3a5f;--ai:#a8323a;--hu:#0d7271;--mid:#8f5c00}
-.block-container{max-width:1160px;padding-top:2.5rem;padding-bottom:3rem}
+.block-container{max-width:1160px;padding-top:5.5rem;padding-bottom:3rem}
 .head{border-bottom:2px solid var(--accent);padding-bottom:18px;margin-bottom:6px}
 .head h1{font-family:"Source Serif",Georgia,serif;font-size:38px;font-weight:600;line-height:1.15;letter-spacing:-.01em;margin:0 0 8px;padding:0;color:var(--ink);text-wrap:balance}
 .head p{font-size:17px;line-height:1.5;color:var(--mute);margin:0;max-width:70ch}
