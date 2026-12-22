@@ -1,6 +1,4 @@
 import os
-import gc
-import sys
 import html
 
 import streamlit as st
@@ -18,14 +16,11 @@ for key in ["HF_TOKEN", "MODEL_REPO"]:
         pass
 
 
-@st.cache_resource(max_entries=1, show_spinner="Loading the model. The first visit after a restart takes a minute or two...")
-def load_detector(version):
-    old = sys.modules.pop("detector", None)
-    if old is not None:
-        old.__dict__.clear()
-        gc.collect()
+@st.cache_resource(show_spinner="Loading the model. The first visit after a restart takes a minute or two...")
+def load_detector():
     import detector
-    return detector
+    with open(os.path.join(HERE, "detector.py"), encoding="utf-8") as fh:
+        return detector, fh.read()
 
 
 st.html("""
@@ -123,7 +118,7 @@ def show_details(r):
         body = ('<p class="small">Red reads like AI, teal reads like human, and pale is close to the line. Each sentence '
                 'is judged together with its neighbours, so this is approximate.</p>' + note + '<p class="sent">' + " ".join(spans) + "</p>")
     elif r["sentences"]:
-        body = '<p class="small">The app was just updated. Press "Check essay" again to see the colours.</p>'
+        body = '<p class="small">The app was updated and needs a restart before it can show the colours.</p>'
     elif r["with_sentences"]:
         body = '<p class="small">This text is too short to highlight. It needs at least 6 sentences.</p>'
     else:
@@ -143,8 +138,10 @@ def show_details(r):
             f'writing and edited AI text. Use this as evidence for review, not proof.</p>')
 
 
+det, loaded_code = load_detector()
 with open(os.path.join(HERE, "detector.py"), encoding="utf-8") as fh:
-    det = load_detector(fh.read())
+    if fh.read() != loaded_code:
+        st.info("The app was updated and needs a restart: Manage app, then Reboot app.")
 
 if "text" not in st.session_state:
     st.session_state.text = det.examples[1]["text"]
@@ -202,8 +199,8 @@ if st.session_state.get("result"):
 
 with st.expander("How it works"):
     st.markdown("""
-1. **Features.** Frozen BERT, RoBERTa and DistilBERT turn the essay into numbers. A MiniLM sentence embedding and six style statistics are added.
-2. **Selection.** The features are scaled, and the 500 most informative ones are kept.
+1. **Features.** Frozen BERT, RoBERTa and DistilBERT turn the essay into numbers, and six style statistics are added.
+2. **Selection.** The features are scaled, and the 500 most informative ones are kept. A MiniLM sentence embedding was also tried in training, but none of its features were selected.
 3. **Ensemble.** Eight classifiers each make a prediction, and logistic regression combines them.
 4. **Score.** The combined probability is calibrated to a score from 0 to 100.
 

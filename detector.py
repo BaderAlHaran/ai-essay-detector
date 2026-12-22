@@ -8,12 +8,9 @@ import threading
 from collections import Counter
 
 import numpy as np
-import pandas as pd
 import joblib
-import faiss
 import torch
 from transformers import AutoTokenizer, AutoModel
-from sentence_transformers import SentenceTransformer
 from huggingface_hub import snapshot_download
 
 
@@ -21,11 +18,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL_REPO = os.environ.get("MODEL_REPO", "BaderKBob/ai-essay-detector-files")
 FILES = os.environ.get("FILES_DIR", os.path.join(HERE, "files"))
 MAX_LEN = 512
-K_NB = 3
 N_SIDE = 2
 MIN_SENTENCES = 6
 SENT_CUT = 0.9884
-LAZY = os.environ.get("LAZY", "1") == "1"
 torch.set_num_threads(int(os.environ.get("THREADS", 2)))
 
 transformer_models = {
@@ -33,7 +28,6 @@ transformer_models = {
     "roberta": "roberta-base",
     "distilbert": "distilbert-base-uncased",
 }
-ST_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 GROUP_NAMES = {
     "T": "Transformer embeddings",
     "C": "Contrastive embedding",
@@ -92,7 +86,6 @@ medians = det["medians"]
 scaler = det["scaler"]
 selected = det["selected"]
 stack = det["stack"]
-alpha = det["alpha"]
 sel_groups = group_of_col[selected]
 learner_names = [name for name, _ in stack.estimators]
 
@@ -103,51 +96,69 @@ if os.path.exists(att_path):
 else:
     attributor = None
 
-C_train = np.ascontiguousarray(np.load(os.path.join(FILES, "C_train.npy")))
-index = faiss.IndexFlatL2(C_train.shape[1])
-index.add(C_train)
-train_rows = pd.read_pickle(os.path.join(FILES, "train_rows.pkl"))
-train_labels = train_rows["label"].values.astype(int)
-
 with open(os.path.join(FILES, "h_stats.json")) as fh:
     h_stats = json.load(fh)
 with open(os.path.join(FILES, "examples.json"), encoding="utf-8") as fh:
     examples = json.load(fh)
 
-print("loading encoders on", device, "...")
+print("loading tokenizers...")
 tokenizers = {}
-encoders = {}
 for short_name, hf_name in transformer_models.items():
     tokenizers[short_name] = AutoTokenizer.from_pretrained(hf_name)
-    if not LAZY:
-        model = AutoModel.from_pretrained(hf_name).to(device)
-        model.eval()
-        encoders[short_name] = model
-st_model = SentenceTransformer(ST_NAME, device=device)
 print("ready")
 
 
+def to_full(module, args):
+    module.float()
+
+
+def to_half(module, args, output):
+    module.half()
+
+
+def to_float(module, args, output):
+    return output.float()
+
+
+def load_encoder(short_name, hf_name):
+    if short_name == "distilbert":
+        model = AutoModel.from_pretrained(hf_name, dtype=torch.float16)
+        layers = model.transformer.layer
+    else:
+        model = AutoModel.from_pretrained(hf_name, dtype=torch.float16, add_pooling_layer=False)
+        layers = model.encoder.layer
+    model = model.to(device)
+    model.eval()
+    for part in model.embeddings.children():
+        if part is model.embeddings.word_embeddings:
+            part.register_forward_hook(to_float)
+        else:
+            part.float()
+    for layer in layers:
+        layer.register_forward_pre_hook(to_full)
+        layer.register_forward_hook(to_half)
+    return model
+
+
 def embed_T(batch):
+    groups = [batch[:1]]
+    for i in range(1, len(batch), 8):
+        groups.append(batch[i:i + 8])
     parts = []
     for short_name, hf_name in transformer_models.items():
         tokenizer = tokenizers[short_name]
-        if LAZY:
-            model = AutoModel.from_pretrained(hf_name).to(device)
-            model.eval()
-        else:
-            model = encoders[short_name]
+        model = load_encoder(short_name, hf_name)
         vectors = []
         with torch.no_grad():
-            for i in range(0, len(batch), 8):
-                enc = tokenizer(batch[i:i + 8], padding=True, truncation=True,
+            for group in groups:
+                enc = tokenizer(group, padding=True, truncation=True,
                                 max_length=MAX_LEN, return_tensors="pt").to(device)
                 H = model(**enc).last_hidden_state.float()
                 mask = enc["attention_mask"].unsqueeze(-1).float()
                 vectors.append(((H * mask).sum(dim=1) / mask.sum(dim=1)).cpu().numpy())
         parts.append(np.vstack(vectors))
-        if LAZY:
-            del model
-            gc.collect()
+        del model
+        gc.collect()
     return np.hstack(parts)
 
 
@@ -176,9 +187,8 @@ def explain(text, with_sentences):
             batch.append(" ".join(sentences[max(0, i - N_SIDE):i + N_SIDE + 1]))
 
     feats = {}
-    if "T" in groups_used:
-        feats["T"] = embed_T(batch)
-    feats["C"] = st_model.encode(batch, normalize_embeddings=True).astype(np.float32)
+    feats["T"] = embed_T(batch)
+    feats["C"] = np.full((len(batch), int((group_of_col == "C").sum())), np.nan, dtype=np.float32)
     rows = []
     for t in batch:
         rows.append(handcrafted_features(t))
@@ -190,10 +200,7 @@ def explain(text, with_sentences):
     p_stack_all = stack.predict_proba(Zs_new)[:, 1]
     p_stack = float(p_stack_all[0])
 
-    _, nb = index.search(np.ascontiguousarray(feats["C"][:1]), K_NB)
-    nb_rows = nb[0]
-    p_final = (1 - alpha) * p_stack + alpha * train_labels[nb_rows].mean()
-    score = float(calibrator.predict([p_final])[0] * 100)
+    score = float(calibrator.predict([p_stack])[0] * 100)
 
     if score < 30:
         verdict = "Likely human-written"
@@ -267,19 +274,10 @@ def explain(text, with_sentences):
             n_ai_votes = n_ai_votes + 1
     reasons.append(f"{n_ai_votes} of {len(votes)} base classifiers vote AI.")
 
-    neighbours = []
-    for r in nb_rows:
-        if train_labels[r]:
-            who = "AI"
-        else:
-            who = "Human"
-        neighbours.append({"label": who, "source": str(train_rows["source"].iloc[r]),
-                           "text": train_rows["snippet"].iloc[r]})
-
     groups = []
     for g, e in group_effect.items():
         groups.append({"name": GROUP_NAMES[g], "effect": e})
 
     return {"score": score, "verdict": verdict, "p_stack": p_stack, "model_guess": model_guess,
             "reasons": reasons, "sentences": sentence_scores, "groups": groups, "votes": votes,
-            "stylo": stylo, "neighbours": neighbours, "with_sentences": with_sentences}
+            "stylo": stylo, "with_sentences": with_sentences}
