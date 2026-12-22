@@ -4,8 +4,7 @@ A demo of my reproduction of Ansary (2026), "A Multirepresentation Stacked Ensem
 AI-Generated Text Detection", trained on the DAIGT V2 essay dataset (without the LLaMA features).
 
 Paste an essay to get a calibrated 0-100 AI score, the most likely model family, and the reasons:
-a short explanation, the most similar training essays and, optionally, which sentences push the
-score.
+a short explanation and, optionally, which sentences push the score.
 
 The saved d1 model is in `files/` (compressed to about 130 MB). The BERT, RoBERTa, DistilBERT and
 MiniLM encoders are downloaded from Hugging Face on start-up and loaded one at a time to stay

@@ -253,7 +253,6 @@ def explain(text, with_sentences):
                 d = 2
             reasons.append(f"{s['name'][0].upper() + s['name'][1:]} = {s['value']:,.{d}f}, closer to {s['lean']} essays "
                            f"(human median {s['human']:,.{d}f}, AI median {s['ai']:,.{d}f}).")
-    reasons.append(f"{int(train_labels[nb_rows].sum())} of its {K_NB} most similar training essays are AI-generated.")
     for s in sorted(sentence_delta, key=lambda t: -t["effect"])[:2]:
         if s["effect"] > 0.05:
             reasons.append(f'Most AI-like sentence (log-odds +{s["effect"]:.2f}): "{s["text"][:120]}"')

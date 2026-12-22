@@ -47,15 +47,10 @@ st.html("""
 .why li{margin:0 0 8px;overflow-wrap:anywhere}
 .sent{font-size:16px;line-height:1.9;margin:14px 0 0;overflow-wrap:anywhere}
 .sent span{border-radius:3px;padding:2px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:14px}
-.nb{border-top:1px solid var(--rule);padding-top:12px;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
-.nb b{font-weight:600}
-.nb p{margin:4px 0 0}
 .empty{text-align:center;padding:72px 24px}
 @media (max-width:800px){
 .head h1{font-size:30px}
-.two,.three{grid-template-columns:minmax(0,1fr)}
-.three{gap:18px}
+.two{grid-template-columns:minmax(0,1fr)}
 .panel{padding:18px}
 }
 </style>
@@ -115,27 +110,27 @@ def show_details(r):
 
     if r["sentences"]:
         big = max([0.05] + [abs(sentence_effect(r, s)) for s in r["sentences"]])
+        top = 12 + 33 * min(1, big)
         spans = []
         for s in r["sentences"]:
             effect = sentence_effect(r, s)
-            a = min(1, abs(effect) / big) * 45
+            a = min(1, abs(effect) / big) * top
             if effect > 0:
                 col = "var(--ai)"
             else:
                 col = "var(--hu)"
             spans.append(f'<span title="log-odds {effect:+.2f}" style="background:color-mix(in srgb,{col} {a:.0f}%,transparent)">'
                          f'{html.escape(s["text"])}</span>')
-        body = ('<p class="small">Red pushes toward AI and teal toward human. Darker means a stronger effect within '
-                'this essay. Hover over a sentence for its value in log-odds.</p><p class="sent">' + " ".join(spans) + "</p>")
+        note = ""
+        if big < 0.5:
+            note = " No single sentence changes this score much, so it comes from the essay as a whole."
+        body = ('<p class="small">Colours show how the score changes without that sentence, not whether the sentence '
+                'itself is AI. Red means it pushes the score toward AI, teal toward human, and darker means a stronger '
+                f'effect.{note}</p><p class="sent">' + " ".join(spans) + "</p>")
     elif r["with_sentences"]:
         body = '<p class="small">Only one sentence, so there is nothing to compare.</p>'
     else:
         body = ""
-
-    nbs = ""
-    for n in r["neighbours"]:
-        nbs = nbs + (f'<div class="nb"><b>{html.escape(n["label"])}</b> <span class="small">{html.escape(n["source"])}</span>'
-                     f'<p>{html.escape(n["text"])}...</p></div>')
 
     if body:
         st.html(f"""
@@ -147,10 +142,6 @@ def show_details(r):
         st.html(f"""
 <div class="panel"><h2>Why this score</h2><ul class="why">{items}</ul>
 <p class="small" style="margin-top:14px">To see which sentences push the score, turn on "Highlight sentences" and check the essay again.</p></div>""")
-    st.html(f"""
-<div class="panel"><h2>Most similar training essays</h2>
-<p class="small">Closest in meaning, by sentence embedding. They are shown for context and do not change the score.</p>
-<div class="three">{nbs}</div></div>""")
     st.html(f'<p class="small">Checked in {r["seconds"]} s. Detectors make mistakes, especially on polished human '
             f'writing and edited AI text. Use this as evidence for review, not proof.</p>')
 
