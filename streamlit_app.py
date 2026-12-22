@@ -1,4 +1,6 @@
 import os
+import gc
+import sys
 import html
 
 import streamlit as st
@@ -16,8 +18,12 @@ for key in ["HF_TOKEN", "MODEL_REPO"]:
         pass
 
 
-@st.cache_resource(show_spinner="Loading the model. The first visit after a restart takes a minute or two...")
-def load_detector():
+@st.cache_resource(max_entries=1, show_spinner="Loading the model. The first visit after a restart takes a minute or two...")
+def load_detector(version):
+    old = sys.modules.pop("detector", None)
+    if old is not None:
+        old.__dict__.clear()
+        gc.collect()
     import detector
     return detector
 
@@ -116,6 +122,8 @@ def show_details(r):
                     'The overall score can miss this, so check the red parts.</p>')
         body = ('<p class="small">Red reads like AI, teal reads like human, and pale is close to the line. Each sentence '
                 'is judged together with its neighbours, so this is approximate.</p>' + note + '<p class="sent">' + " ".join(spans) + "</p>")
+    elif r["sentences"]:
+        body = '<p class="small">The app was just updated. Press "Check essay" again to see the colours.</p>'
     elif r["with_sentences"]:
         body = '<p class="small">This text is too short to highlight. It needs at least 6 sentences.</p>'
     else:
@@ -135,7 +143,8 @@ def show_details(r):
             f'writing and edited AI text. Use this as evidence for review, not proof.</p>')
 
 
-det = load_detector()
+with open(os.path.join(HERE, "detector.py"), encoding="utf-8") as fh:
+    det = load_detector(fh.read())
 
 if "text" not in st.session_state:
     st.session_state.text = det.examples[1]["text"]
