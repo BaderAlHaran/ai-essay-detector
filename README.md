@@ -12,8 +12,6 @@ stay within the free memory limit, so a check takes a few seconds on CPU. MiniLM
 none of its features were selected in training.
 
 Deploy on Streamlit Community Cloud with Python 3.13 and `streamlit_app.py` as the main file.
-The `keep_awake.yml` workflow visits the app every 6 hours so it does not go to sleep. It needs a
-repository variable called `APP_URL` with the address of the app.
 
 Trained on student essays only: other kinds of writing may be misjudged. Use the score as
 evidence for review, not proof.
